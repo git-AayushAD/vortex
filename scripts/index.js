@@ -1,13 +1,53 @@
 import eventsData from "../data/eventsData.js";
 
 // =========================================
-// 0. MATH HELPER
+// 0. MATH HELPER & COUNTDOWN TIMER (21 DEC)
 // =========================================
 const parsePrice = (price) => {
   if (typeof price === "number") return price;
   if (!price) return 0;
   return Number(String(price).replace(/[^0-9.]/g, '')) || 0;
 };
+
+const initHeroCountdown = () => {
+  const daysEl = document.getElementById("cdDays");
+  const hoursEl = document.getElementById("cdHours");
+  const minsEl = document.getElementById("cdMins");
+  const secsEl = document.getElementById("cdSecs");
+  const gridEl = document.getElementById("countdownGrid");
+  if (!daysEl || !hoursEl || !minsEl || !secsEl) return;
+
+  const targetTime = new Date("2026-12-21T09:00:00+05:30").getTime();
+
+  const updateTimer = () => {
+    const diff = targetTime - Date.now();
+    if (diff <= 0) {
+      if (gridEl) {
+        gridEl.innerHTML = '<div class="countdown-live-banner">VORTEX 14.0 IS LIVE!</div>';
+      }
+      return false;
+    }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+
+    daysEl.textContent = String(days).padStart(2, "0");
+    hoursEl.textContent = String(hours).padStart(2, "0");
+    minsEl.textContent = String(mins).padStart(2, "0");
+    secsEl.textContent = String(secs).padStart(2, "0");
+    return true;
+  };
+
+  if (updateTimer()) {
+    const timerId = setInterval(() => {
+      if (!updateTimer()) clearInterval(timerId);
+    }, 1000);
+  }
+};
+
+initHeroCountdown();
 
 // =========================================
 // 1. SPA TAB NAVIGATION & CACHE SYSTEM
@@ -37,14 +77,20 @@ navTabs.forEach((tab) => {
   });
 });
 
-const savedState = sessionStorage.getItem("vortex_page_state");
+let savedState = null;
+try {
+  savedState = sessionStorage.getItem("vortex_page_state");
+} catch (e) {}
+
 const initialHash = window.location.hash.substring(1);
 
 if (savedState) {
-  const { tab, scrollY } = JSON.parse(savedState);
-  switchTab(tab);
-  setTimeout(() => window.scrollTo(0, scrollY), 50);
-  sessionStorage.removeItem("vortex_page_state");
+  try {
+    const { tab, scrollY } = JSON.parse(savedState);
+    switchTab(tab);
+    setTimeout(() => window.scrollTo(0, scrollY), 50);
+    sessionStorage.removeItem("vortex_page_state");
+  } catch (e) {}
 } else if (initialHash) {
   switchTab(initialHash);
 }
@@ -52,10 +98,12 @@ if (savedState) {
 window.addEventListener("beforeunload", () => {
   const activeTab = document.querySelector(".nav-tab.active");
   if (activeTab) {
-    sessionStorage.setItem("vortex_page_state", JSON.stringify({
-      tab: activeTab.getAttribute("data-target"),
-      scrollY: window.scrollY
-    }));
+    try {
+      sessionStorage.setItem("vortex_page_state", JSON.stringify({
+        tab: activeTab.getAttribute("data-target"),
+        scrollY: window.scrollY
+      }));
+    } catch (e) {}
   }
 });
 
@@ -76,7 +124,7 @@ themeBtn?.addEventListener("click", () => {
   const newTheme = currentTheme === "dark" ? "light" : "dark";
   htmlElement.setAttribute("data-theme", newTheme);
   if (themeIcon) themeIcon.className = newTheme === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
-  try { localStorage.setItem("vortex_theme", newTheme); } catch(e) {}
+  try { localStorage.setItem("vortex_theme", newTheme); } catch (e) {}
 });
 
 // =========================================
@@ -89,7 +137,8 @@ const emptyCartBtn = document.getElementById("emptyCartBtn");
 
 cartToggleBtn?.addEventListener("click", (e) => {
   e.stopPropagation();
-  cartSidebar?.classList.add("active");
+  const isOpen = cartSidebar?.classList.toggle("active");
+  if (isOpen) closeMenu();
 });
 
 closeCartBtn?.addEventListener("click", () => {
@@ -105,15 +154,34 @@ emptyCartBtn?.addEventListener("click", (e) => {
   }
 });
 
+const checkoutBtn = document.getElementById("checkoutBtn");
+
+checkoutBtn?.addEventListener("click", () => {
+  if (cart.length === 0) {
+    const msg = document.getElementById("discountMsg");
+    if (msg) {
+      msg.textContent = "Add at least one event before checking out!";
+      msg.style.color = "#ff4757";
+      setTimeout(() => {
+        msg.style.color = "var(--primary-cyan)";
+      }, 2000);
+    }
+    return;
+  }
+
+  saveCart();
+  window.location.href = "./checkout.html";
+});
+
 // =========================================
 // 3.5 FLYING PARTICLE ANIMATION LOGIC
 // =========================================
 const spawnFlyingParticle = (startX, startY, endX, endY, isRemoving = false) => {
   const particle = document.createElement("div");
   particle.className = "flying-particle";
-  
+
   if (isRemoving) {
-    particle.style.background = "#ff4757"; 
+    particle.style.background = "#ff4757";
     particle.style.boxShadow = "0 0 15px #ff4757, 0 0 25px #ff4757";
   }
 
@@ -130,7 +198,7 @@ const spawnFlyingParticle = (startX, startY, endX, endY, isRemoving = false) => 
 };
 
 // =========================================
-// 4. EVENT RENDERING (WITH STRIKETHROUGH PRICE)
+// 4. EVENT RENDERING (WITH NEW TAG & STRIKETHROUGH PRICE)
 // =========================================
 const renderCategory = (categoryId, containerId) => {
   const items = eventsData.filter((event) => event.cat === categoryId || event.category === categoryId);
@@ -140,9 +208,17 @@ const renderCategory = (categoryId, containerId) => {
   container.replaceChildren();
 
   items.forEach((item) => {
+    const isNewEvent = Boolean(item.isNew || item.id === "dwsim");
     const card = document.createElement("div");
-    card.className = "event-card";
+    card.className = isNewEvent ? "event-card event-card-new" : "event-card";
     card.id = `card-${item.id}`;
+
+    if (isNewEvent) {
+      const newBadge = document.createElement("span");
+      newBadge.className = "new-event-tag";
+      newBadge.textContent = "NEW";
+      card.appendChild(newBadge);
+    }
 
     const info = document.createElement("div");
     info.className = "event-info";
@@ -243,9 +319,11 @@ let cart = [];
 try {
   const storedCart = JSON.parse(localStorage.getItem("vortex_cart") || "[]");
   if (Array.isArray(storedCart)) {
-    cart = storedCart.filter(item => item && ["general", "prodigy", "pharma"].includes(item.category));
+    cart = storedCart.filter((item) => item && ["general", "prodigy", "pharma"].includes(item.category));
   }
-} catch { cart = []; }
+} catch (e) {
+  cart = [];
+}
 
 cart = cart.map((item) => {
   const eventRecord = eventsData.find((e) => e.id === item.id);
@@ -257,19 +335,19 @@ cart = cart.map((item) => {
 });
 
 let previousDiscountPercent = 0;
-const saveCart = () => { try { localStorage.setItem("vortex_cart", JSON.stringify(cart)); } catch(e) {} };
+const saveCart = () => { try { localStorage.setItem("vortex_cart", JSON.stringify(cart)); } catch (e) {} };
 const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 try {
   renderCategory("general", "grid-general");
   renderCategory("prodigy", "grid-prodigy");
   renderCategory("pharma", "grid-pharma");
-} catch(e) {
+} catch (e) {
   console.error("Error rendering categories:", e);
 }
 
 // =========================================
-// 6. DISCOUNT CALCULATION
+// 6. DISCOUNT CALCULATION & ONE-CLICK BUNDLES
 // =========================================
 const SR_IDP_IDS = ["sridp", "sridpmultistatements"];
 
@@ -278,11 +356,15 @@ const getCartBilling = () => {
   const ineligibleItems = cart.filter((item) => SR_IDP_IDS.includes(item.id));
 
   const counts = { general: 0, prodigy: 0, pharma: 0 };
-  eligibleItems.forEach((item) => { if (Object.hasOwn(counts, item.category)) counts[item.category]++; });
+  eligibleItems.forEach((item) => {
+    if (Object.prototype.hasOwnProperty.call(counts, item.category)) {
+      counts[item.category]++;
+    }
+  });
 
   let completedSeries = 0;
   if (counts.general === 5) completedSeries++;
-  if (counts.prodigy === 4) completedSeries++;
+  if (counts.prodigy === 5) completedSeries++;
   if (counts.pharma === 5) completedSeries++;
 
   let discountPercent = 0;
@@ -300,8 +382,11 @@ const getCartBilling = () => {
   } else if (eligibleItems.length >= 5) {
     discountPercent = 0.50;
     message = "5+ eligible events — 50% discount applied!";
+  } else if (eligibleItems.length >= 3) {
+    discountPercent = 0.30;
+    message = `3+ eligible events — 30% discount applied! Add ${5 - eligibleItems.length} more for 50% off.`;
   } else if (eligibleItems.length > 0) {
-    message = `Add ${Math.max(0, 5 - eligibleItems.length)} more eligible event(s) for 50% off.`;
+    message = `Add ${Math.max(0, 3 - eligibleItems.length)} more eligible event(s) for 30% off.`;
   }
 
   const subtotal = cart.reduce((sum, item) => sum + parsePrice(item.price), 0);
@@ -312,6 +397,78 @@ const getCartBilling = () => {
 
   return { subtotal, discount, total, discountPercent, message };
 };
+
+const getEligibleEventsForBundle = (bundleKey) => {
+  return eventsData.filter((event) => {
+    if (SR_IDP_IDS.includes(event.id)) return false;
+    const cat = event.cat || event.category;
+    return bundleKey === "all" ? ["general", "prodigy", "pharma"].includes(cat) : cat === bundleKey;
+  });
+};
+
+const bundleButtons = document.querySelectorAll(".bundle-add-btn[data-bundle]");
+const BUNDLE_DEFAULT_LABELS = {
+  general: '<i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full General (60% OFF)',
+  prodigy: '<i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full Prodigy (60% OFF)',
+  pharma: '<i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full Pharma (60% OFF)',
+  all: '<i class="fa-solid fa-crown" aria-hidden="true"></i> + All 3 Series (70% OFF)'
+};
+
+const syncBundleButtons = () => {
+  bundleButtons.forEach((btn) => {
+    const key = btn.getAttribute("data-bundle");
+    const targetEvents = getEligibleEventsForBundle(key);
+    const allInCart = targetEvents.length > 0 && targetEvents.every((ev) => cart.some((c) => c.id === ev.id));
+
+    if (allInCart) {
+      btn.classList.add("bundle-added");
+      const labelName = key === "all" ? "All 3 Series" : `${key.charAt(0).toUpperCase() + key.slice(1)} Series`;
+      btn.innerHTML = `<i class="fa-solid fa-check" aria-hidden="true"></i> ${labelName} Added`;
+    } else {
+      btn.classList.remove("bundle-added");
+      btn.innerHTML = BUNDLE_DEFAULT_LABELS[key] || btn.innerHTML;
+    }
+  });
+};
+
+bundleButtons.forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const key = btn.getAttribute("data-bundle");
+    const targetEvents = getEligibleEventsForBundle(key);
+
+    let addedAny = false;
+    targetEvents.forEach((ev) => {
+      if (!cart.some((c) => c.id === ev.id)) {
+        cart.push({
+          id: ev.id,
+          name: ev.name,
+          category: ev.cat || ev.category,
+          price: parsePrice(ev.price),
+          originalPrice: ev.originalPrice ? parsePrice(ev.originalPrice) : 0
+        });
+        addedAny = true;
+      }
+    });
+
+    if (addedAny) {
+      saveCart();
+      updateCartUI();
+      if (cartToggleBtn) {
+        const btnRect = btn.getBoundingClientRect();
+        const iconRect = cartToggleBtn.getBoundingClientRect();
+        spawnFlyingParticle(
+          btnRect.left + btnRect.width / 2,
+          btnRect.top + btnRect.height / 2,
+          iconRect.left + iconRect.width / 2,
+          iconRect.top + iconRect.height / 2
+        );
+      }
+    }
+
+    cartSidebar?.classList.add("active");
+  });
+});
 
 // =========================================
 // 7. CART SUMMARY
@@ -338,7 +495,7 @@ const calculateCartTotals = () => {
     }
     if (message) {
       message.style.color = "var(--success-green)";
-      setTimeout(() => message.style.color = "var(--primary-cyan)", 1200);
+      setTimeout(() => { message.style.color = "var(--primary-cyan)"; }, 1200);
     }
   }
   previousDiscountPercent = billing.discountPercent;
@@ -356,67 +513,68 @@ const updateCartUI = () => {
 
   const list = document.getElementById("cartItemsList");
   if (list) {
-      list.replaceChildren();
+    list.replaceChildren();
 
-      if (cart.length === 0) {
-        const empty = document.createElement("p");
-        empty.style.color = "var(--text-muted)";
-        empty.style.textAlign = "center";
-        empty.style.marginTop = "2rem";
-        empty.textContent = "Cart is empty.";
-        list.appendChild(empty);
-      } else {
-        cart.forEach((item) => {
-            const row = document.createElement("div");
-            row.className = "cart-item";
+    if (cart.length === 0) {
+      const empty = document.createElement("p");
+      empty.style.color = "var(--text-muted)";
+      empty.style.textAlign = "center";
+      empty.style.marginTop = "2rem";
+      empty.textContent = "Cart is empty.";
+      list.appendChild(empty);
+    } else {
+      cart.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "cart-item";
 
-            const details = document.createElement("div");
-            details.className = "item-details";
+        const details = document.createElement("div");
+        details.className = "item-details";
 
-            const name = document.createElement("h4");
-            name.textContent = item.name;
-            const category = document.createElement("p");
-            category.textContent = `${item.category} Series`;
+        const name = document.createElement("h4");
+        name.textContent = item.name;
+        const category = document.createElement("p");
+        category.textContent = `${item.category} Series`;
 
-            details.append(name, category);
+        details.append(name, category);
 
-            const right = document.createElement("div");
-            right.style.display = "flex";
-            right.style.alignItems = "center";
-            right.style.gap = "1rem";
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "1rem";
 
-            const price = document.createElement("span");
-            price.style.fontFamily = "'Orbitron'";
-            price.style.fontSize = "0.85rem";
-            price.textContent = formatINR(item.price);
+        const price = document.createElement("span");
+        price.style.fontFamily = "'Orbitron'";
+        price.style.fontSize = "0.85rem";
+        price.textContent = formatINR(item.price);
 
-            const removeButton = document.createElement("button");
-            removeButton.className = "remove-item";
-            removeButton.setAttribute("aria-label", `Remove ${item.name} from cart`);
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove-item";
+        removeButton.setAttribute("aria-label", `Remove ${item.name} from cart`);
 
-            const icon = document.createElement("i");
-            icon.className = "fa-solid fa-trash";
-            removeButton.appendChild(icon);
+        const icon = document.createElement("i");
+        icon.className = "fa-solid fa-trash";
+        removeButton.appendChild(icon);
 
-            removeButton.addEventListener("click", (e) => {
-              e.stopPropagation(); 
-              window.handleRemoveFromCart(item.id, e.currentTarget);
-            });
-
-            right.append(price, removeButton);
-            row.append(details, right);
-            list.appendChild(row);
+        removeButton.addEventListener("click", (e) => {
+          e.stopPropagation();
+          window.handleRemoveFromCart(item.id, e.currentTarget);
         });
-      }
+
+        right.append(price, removeButton);
+        row.append(details, right);
+        list.appendChild(row);
+      });
+    }
   }
 
   calculateCartTotals();
+  syncBundleButtons();
 
   const allCartButtons = document.querySelectorAll(".btn-cart[data-event-id]");
-  allCartButtons.forEach(btn => {
+  allCartButtons.forEach((btn) => {
     const eventId = btn.getAttribute("data-event-id");
-    const isInCart = cart.some(cItem => cItem.id === eventId);
-    
+    const isInCart = cart.some((cItem) => cItem.id === eventId);
+
     if (isInCart) {
       btn.textContent = "Added";
       btn.classList.add("added-to-cart");
@@ -439,7 +597,7 @@ window.handleAddToCart = (id, name, category, btnElement) => {
   const eventRecord = eventsData.find((e) => e.id === id);
   const itemPrice = eventRecord ? parsePrice(eventRecord.price) : 0;
   const itemOriginalPrice = eventRecord && eventRecord.originalPrice ? parsePrice(eventRecord.originalPrice) : 0;
-  
+
   cart.push({ id, name, category, price: itemPrice, originalPrice: itemOriginalPrice });
   saveCart();
   updateCartUI();
@@ -448,9 +606,9 @@ window.handleAddToCart = (id, name, category, btnElement) => {
     const btnRect = btnElement.getBoundingClientRect();
     const iconRect = cartToggleBtn.getBoundingClientRect();
     spawnFlyingParticle(
-      btnRect.left + btnRect.width / 2, 
+      btnRect.left + btnRect.width / 2,
       btnRect.top + btnRect.height / 2,
-      iconRect.left + iconRect.width / 2, 
+      iconRect.left + iconRect.width / 2,
       iconRect.top + iconRect.height / 2
     );
   }
@@ -460,9 +618,9 @@ window.handleRemoveFromCart = (id, removeBtnElement) => {
   if (removeBtnElement) {
     const startRect = removeBtnElement.getBoundingClientRect();
     const eventCard = document.getElementById(`card-${id}`);
-    
+
     let endX = window.innerWidth / 2;
-    let endY = window.innerHeight; 
+    let endY = window.innerHeight;
 
     if (eventCard) {
       const cardRect = eventCard.getBoundingClientRect();
@@ -471,10 +629,10 @@ window.handleRemoveFromCart = (id, removeBtnElement) => {
         endY = cardRect.top + cardRect.height / 2;
       }
     }
-    
+
     spawnFlyingParticle(
       startRect.left + startRect.width / 2, startRect.top + startRect.height / 2,
-      endX, endY, 
+      endX, endY,
       true
     );
   }
@@ -490,25 +648,29 @@ window.handleRemoveFromCart = (id, removeBtnElement) => {
 const pieSlices = document.querySelectorAll(".pie-slice");
 const tip = document.getElementById("nodeTip");
 
-pieSlices.forEach((slice) => {
-  slice.addEventListener("mouseenter", () => {
-    tip.querySelector("strong").textContent = slice.getAttribute("data-title");
-    tip.querySelector("span").textContent = slice.getAttribute("data-text");
-    tip.classList.add("show");
+if (tip) {
+  pieSlices.forEach((slice) => {
+    slice.addEventListener("mouseenter", () => {
+      const strongEl = tip.querySelector("strong");
+      const spanEl = tip.querySelector("span");
+      if (strongEl) strongEl.textContent = slice.getAttribute("data-title");
+      if (spanEl) spanEl.textContent = slice.getAttribute("data-text");
+      tip.classList.add("show");
+    });
+    slice.addEventListener("mousemove", (event) => {
+      tip.style.left = `${event.clientX}px`;
+      tip.style.top = `${event.clientY - 46}px`;
+    });
+    slice.addEventListener("mouseleave", () => tip.classList.remove("show"));
+    slice.addEventListener("click", () => {
+      tip.classList.remove("show");
+      document.querySelector(`.nav-tab[data-target="${slice.getAttribute("data-target")}"]`)?.click();
+    });
   });
-  slice.addEventListener("mousemove", (event) => {
-    tip.style.left = `${event.clientX}px`;
-    tip.style.top = `${event.clientY - 46}px`;
-  });
-  slice.addEventListener("mouseleave", () => tip.classList.remove("show"));
-  slice.addEventListener("click", () => {
-    tip.classList.remove("show");
-    document.querySelector(`.nav-tab[data-target="${slice.getAttribute("data-target")}"]`)?.click();
-  });
-});
+}
 
 // =========================================
-// 10. MOBILE MENU & GLOBAL CLICK CLOSER
+// 10. MOBILE MENU, AUTO-CLOSE & NAVBAR SCROLL HIDE
 // =========================================
 const menuBtn = document.getElementById("menuToggleBtn");
 const navLinksEl = document.querySelector(".nav-links");
@@ -521,14 +683,29 @@ const closeMenu = () => {
 
 menuBtn?.addEventListener("click", (e) => {
   e.stopPropagation();
+  if (!navLinksEl) return;
   const isOpen = navLinksEl.classList.toggle("open");
   menuBtn.classList.toggle("open", isOpen);
   menuBtn.setAttribute("aria-expanded", String(isOpen));
   if (isOpen) cartSidebar?.classList.remove("active");
 });
 
+// Auto-close mobile menu as soon as any nav link or logo is tapped
+navLinksEl?.querySelectorAll("a").forEach((link) => {
+  link.addEventListener("click", () => {
+    closeMenu();
+    cartSidebar?.classList.remove("active");
+  });
+});
+
+document.querySelector(".nav-logo")?.addEventListener("click", () => {
+  closeMenu();
+});
+
+window.addEventListener("hashchange", closeMenu, { passive: true });
+
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".navbar") && !event.target.closest(".cart-sidebar")) {
+  if (!event.target?.closest?.(".navbar") && !event.target?.closest?.(".cart-sidebar")) {
     closeMenu();
     if (cartSidebar) cartSidebar.classList.remove("active");
   }
@@ -542,6 +719,7 @@ const navbarEl = document.querySelector(".navbar");
 let lastScrollY = window.scrollY;
 
 const handleNavbarScroll = () => {
+  if (!navbarEl) return;
   const currentY = Math.max(window.scrollY, 0);
   const delta = currentY - lastScrollY;
 
@@ -562,10 +740,7 @@ const handleNavbarScroll = () => {
   }
 };
 
-window.addEventListener('load', () => {
-    if (typeof AOS !== 'undefined') {
-      AOS.init({ duration: 800, easing: 'ease-out-cubic', once: true, offset: 50 });
-    }
-});
+window.addEventListener("scroll", handleNavbarScroll, { passive: true });
 
+// Initial cart badge & bundle sync on page load
 updateCartUI();
