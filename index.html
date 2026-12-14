@@ -15,12 +15,12 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     
     <link rel="preload" href="photos/vortex_D.png" as="image" fetchpriority="high" />
-    <link rel="preload" href="./css/index.css" as="style" />
+    <link rel="preload" href="./css/index.css?v=5" as="style" />
     <link rel="preload" href="./css/fx.css" as="style" />
-    <link rel="stylesheet" href="./css/index.css" />
+    <link rel="stylesheet" href="./css/index.css?v=5" />
     <link rel="stylesheet" href="./css/fx.css" />
 
-    <link rel="modulepreload" href="./scripts/index.js" />
+    <link rel="modulepreload" href="./scripts/index.js?v=5" />
     <link rel="modulepreload" href="./data/eventsData.js" />
 
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Orbitron:wght@400;500;700;900&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
@@ -48,6 +48,7 @@
     </style>
     
     <script src="./scripts/fx.js" defer></script>
+    <script src="/scripts/cookie-banner.js" defer></script>
   </head>
 
   <body>
@@ -75,10 +76,12 @@
       </div>
     </nav>
 
-    <!-- REGISTRATION MARQUEE -->
+    <!-- DWSIM ANNOUNCEMENT MARQUEE -->
     <div class="marquee-container">
       <div class="marquee-text">
-        🚨 REGISTRATIONS FOR VORTEX 14.0 WILL START FROM 18TH NOVEMBER! BUILD YOUR CART AND SAVE YOUR SPOTS! 🚨
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        &nbsp;CHECK DETAILS FOR DWSIM CAREFULLY BEFORE REGISTERING!&nbsp;
+        <a href="./data/details/dwsim.html" style="color: #ffd93d; text-decoration: underline; margin-left: 6px;">View Rulebook</a>
       </div>
     </div>
 
@@ -113,12 +116,8 @@
         </div>
         <div class="summary-row total"><span>Total</span><span id="cartTotal">₹0</span></div>
         <p class="discount-msg" id="discountMsg">Add more events to unlock series discounts!</p>
-        
-        <!-- Hidden Checkout Button & Replacement Message -->
-        <button class="checkout-btn" style="display: none !important;" onclick="window.location.href='checkout.html'">Proceed to Checkout</button>
-        <div style="text-align: center; margin-top: 15px; padding: 12px; border-radius: 8px; background: rgba(189, 0, 255, 0.1); border: 1px dashed var(--primary-purple); font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: var(--primary-cyan); font-weight: 700;">
-          CHECKOUT OPENS NOV 18
-        </div>
+
+        <button type="button" class="checkout-btn" id="checkoutBtn">Proceed to Checkout</button>
       </div>
     </div>
 
@@ -127,6 +126,18 @@
         <div class="hero-text">
           <h1 class="font-heading">Welcome to VORTEX <span class="gradient-text">14.0</span></h1>
           <p>Asia's Largest Chem-Fest organized by the Institute of Chemical Technology (ICT), Mumbai. Where Chemical Engineering, Pharma, and Futuristic Technology converge into a single dimension of innovation.</p>
+
+          <!-- LIVE COUNTDOWN TO 21 DEC -->
+          <div class="hero-countdown" id="heroCountdown" aria-label="Countdown to Vortex 14.0">
+            <div class="countdown-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> Launching 21 December</div>
+            <div class="countdown-grid" id="countdownGrid">
+              <div class="countdown-box"><span id="cdDays">00</span><small>Days</small></div>
+              <div class="countdown-box"><span id="cdHours">00</span><small>Hrs</small></div>
+              <div class="countdown-box"><span id="cdMins">00</span><small>Mins</small></div>
+              <div class="countdown-box"><span id="cdSecs">00</span><small>Secs</small></div>
+            </div>
+          </div>
+
           <a href="#events" class="action-btn btn-info" style="font-size: 1rem; padding: 12px 30px; display: inline-block; text-decoration: none;">Explore Events</a>
         </div>
         
@@ -160,6 +171,37 @@
 
       <section id="events" class="tab-content">
         <div style="padding-top: 2rem">
+          <!-- BUNDLE DISCOUNT BANNER + ONE-CLICK QUICK ADD -->
+          <div class="bundle-discount-banner">
+            <div class="bundle-banner-title">
+              <i class="fa-solid fa-tags" aria-hidden="true"></i> Bundle &amp; Save — Automatic Cart Discounts
+            </div>
+            <div class="bundle-tiers">
+              <span class="bundle-pill">Any 3 Events <strong>30% OFF</strong></span>
+              <span class="bundle-pill">Any 5 Mixed <strong>50% OFF</strong></span>
+              <span class="bundle-pill">1 Full Series <strong>60% OFF</strong></span>
+              <span class="bundle-pill">2 Full Series <strong>65% OFF</strong></span>
+              <span class="bundle-pill highlight">All 3 Series <strong>70% OFF</strong></span>
+            </div>
+
+            <div class="bundle-quick-actions">
+              <button type="button" class="bundle-add-btn" data-bundle="general">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full General (60% OFF)
+              </button>
+              <button type="button" class="bundle-add-btn" data-bundle="prodigy">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full Prodigy (60% OFF)
+              </button>
+              <button type="button" class="bundle-add-btn" data-bundle="pharma">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> + Full Pharma (60% OFF)
+              </button>
+              <button type="button" class="bundle-add-btn bundle-add-all" data-bundle="all">
+                <i class="fa-solid fa-crown" aria-hidden="true"></i> + All 3 Series (70% OFF)
+              </button>
+            </div>
+
+            <p class="bundle-note">*Discounts apply automatically in your cart (excluding Sr. IDP &amp; Sr. IDP Multi-Problem).</p>
+          </div>
+
           <section class="series-section">
             <h2 class="series-title"><span style="color: var(--primary-cyan)">01.</span> General Series</h2>
             <div class="events-grid" id="grid-general"></div>
@@ -180,21 +222,37 @@
         <div class="faq-grid">
           <details class="faq-item">
             <summary class="faq-question">
-              <h3>Who can participate in Vortex 14.0?</h3>
+              <h3>How does the discount work?</h3>
               <i class="fa-solid fa-chevron-down faq-arrow" aria-hidden="true"></i>
             </summary>
             <div class="faq-answer">
-              <p>Students from any recognized college or university can participate. Some events may have specific prerequisites outlined in their details sections.</p>
+              <p>Bundle discounts are applied automatically in your cart: 30% OFF on any 3 events, 50% OFF on any 5 mixed events, 60% OFF for 1 full series, 65% OFF for 2 full series, and 70% OFF for all 3 series. Discounts exclude Sr. IDP and Sr. IDP Multi-Problem.</p>
             </div>
           </details>
 
           <details class="faq-item">
             <summary class="faq-question">
-              <h3>How does the discount work?</h3>
+              <h3>How do I register for Vortex 14.0?</h3>
               <i class="fa-solid fa-chevron-down faq-arrow" aria-hidden="true"></i>
             </summary>
             <div class="faq-answer">
-              <p>College life goes beyond academics—it’s about experiences, connections, and challenges. Vortex offers a platform to showcase your talent, compete with students from other colleges, explore opportunities, and create lasting memories.</p>
+              <p><ol>
+                <li>Visit the Vortex 14.0 registration page.</li>
+                <li>Select the events you wish to participate in.</li>
+                <li>Review and confirm your selections and the automatically applied discounts.</li>
+                <li>Click on the "Proceed to Checkout" button.</li>
+                <li>Fill in the required information and complete the payment.</li>
+              </ol></p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <h3>Who can participate in Vortex 14.0?</h3>
+              <i class="fa-solid fa-chevron-down faq-arrow" aria-hidden="true"></i>
+            </summary>
+            <div class="faq-answer">
+              <p>Students from any recognized college or university can participate. Some events may have specific prerequisites outlined in their details sections.</p>
             </div>
           </details>
 
@@ -286,7 +344,7 @@
               <i class="fa-solid fa-chevron-down faq-arrow" aria-hidden="true"></i>
             </summary>
             <div class="faq-answer">
-              <p>Prodigy Series: Advanced events for chemical engineering enthusiasts including Sr. IDP, Chemflow, Papyrus, Codathon, and Jr. IDP.
+              <p>Prodigy Series: Advanced events for chemical engineering enthusiasts including Sr. IDP, Chemflow, Papyrus, Codathon, Jr. IDP, and DWSIM Process Design Challenge.
               
               General Series: Perfect for all chemistry lovers with events like Ignite, Advent, SDP, Ultimate Detectives, and UpBiz.
               
@@ -316,8 +374,8 @@
           <p><i class="fa-regular fa-envelope" aria-hidden="true"></i> vortexsecretary.ta@ug.ictmumbai.edu.in</p>
           <div class="contact-details">
             <p style="font-weight: 600; color: var(--text-main); margin-bottom: 0.5rem;">Secretary Contact Details:</p>
-            <p><i class="fa-solid fa-phone" aria-hidden="true"></i> Kshitij Joshi: 9763172716</p>
-            <p><i class="fa-solid fa-phone" aria-hidden="true"></i> Rupak Humad: 9967952108</p>
+            <p style="display: grid; grid-template-columns: 1.25rem max-content auto; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-phone" aria-hidden="true" style="text-align: center;"></i><span>Kshitij Joshi:</span><span>9763172716</span></p>
+            <p style="display: grid; grid-template-columns: 1.25rem max-content auto; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-phone" aria-hidden="true" style="text-align: center;"></i><span>Rupak Humad:</span><span>9967952108</span></p>
             <p><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ICT Mumbai, Matunga, Mumbai - 400019</p>
           </div>
         </div>
@@ -334,7 +392,7 @@
 
     <div class="node-tip" id="nodeTip"><strong></strong><span></span></div>
     
-    <script type="module" src="./scripts/index.js"></script>
+    <script type="module" src="./scripts/index.js?v=5"></script>
 
     <script>
       const tabs = document.querySelectorAll('.nav-tab');
