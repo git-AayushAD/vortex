@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spin the Wheel | Vortex 14.0</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #050507;
+        --card-bg: #141419;
+        --border: rgba(255, 255, 255, 0.12);
+        --cyan: #00f3ff;
+        --purple: #bd00ff;
+        --gold: #ffd93d;
+        --green: #00ff88;
+        --text: #ffffff;
+        --muted: rgba(255, 255, 255, 0.65);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 15% 15%, rgba(189, 0, 255, 0.18), transparent 45%),
+          radial-gradient(circle at 85% 85%, rgba(0, 243, 255, 0.16), transparent 45%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        overflow-x: hidden;
+      }
+
+      .page-wrap {
+        width: 100%;
+        max-width: 560px;
+        text-align: center;
+      }
+
+      .badge {
+        display: inline-block;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.72rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(0, 243, 255, 0.35);
+        background: rgba(0, 243, 255, 0.08);
+        margin-bottom: 0.9rem;
+      }
+
+      h1 {
+        font-family: "Orbitron", sans-serif;
+        font-size: clamp(1.7rem, 5vw, 2.5rem);
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 0.45rem;
+      }
+
+      .gradient-text {
+        background: linear-gradient(90deg, var(--cyan), var(--purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin-bottom: 2rem;
+      }
+
+      .wheel-stage {
+        position: relative;
+        width: min(88vw, 430px);
+        height: min(88vw, 430px);
+        margin: 0 auto 1.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Top Pointer */
+      .pointer {
+        position: absolute;
+        top: -14px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 16px solid transparent;
+        border-right: 16px solid transparent;
+        border-top: 32px solid var(--gold);
+        filter: drop-shadow(0 0 12px rgba(255, 217, 61, 0.85));
+        z-index: 20;
+      }
+
+      .pointer::after {
+        content: "";
+        position: absolute;
+        top: -34px;
+        left: -6px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #fff;
+      }
+
+      #wheelCanvas {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 6px rgba(255, 255, 255, 0.08),
+          0 0 38px rgba(0, 243, 255, 0.25),
+          0 20px 50px rgba(0, 0, 0, 0.65);
+        display: block;
+      }
+
+      .center-hub {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        border: 3px solid var(--cyan);
+        background: radial-gradient(circle, #1e1e2a, #09090f);
+        color: #fff;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        cursor: pointer;
+        z-index: 15;
+        box-shadow: 0 0 22px rgba(0, 243, 255, 0.45);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .center-hub:hover:not(:disabled) {
+        transform: scale(1.07);
+        box-shadow: 0 0 30px rgba(189, 0, 255, 0.7);
+      }
+
+      .center-hub:disabled {
+        cursor: not-allowed;
+        opacity: 0.75;
+      }
+
+      .spin-btn {
+        width: 100%;
+        max-width: 320px;
+        padding: 15px 24px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, var(--cyan), var(--purple));
+        color: #fff;
+        font-family: "Orbitron", sans-serif;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 10px 28px rgba(0, 243, 255, 0.28);
+        transition: transform 0.2s, opacity 0.25s, box-shadow 0.25s;
+      }
+
+      .spin-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 34px rgba(189, 0, 255, 0.45);
+      }
+
+      .spin-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* Result Modal */
+      .result-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 5, 8, 0.78);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        z-index: 100;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+
+      .result-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .result-card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 2rem 1.6rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        transform: scale(0.92);
+        transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(0, 243, 255, 0.18);
+      }
+
+      .result-overlay.active .result-card {
+        transform: scale(1);
+      }
+
+      .result-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--cyan), var(--purple));
+      }
+
+      .result-tag {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.72rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 0.6rem;
+      }
+
+      .result-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.45rem;
+        margin-bottom: 0.65rem;
+        color: var(--gold);
+      }
+
+      .result-msg {
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+      }
+
+      .result-close-btn {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(90deg, var(--cyan), var(--purple));
+        color: #fff;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #confettiCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 95;
+      }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+    <main class="page-wrap">
+      <div class="badge">Vortex 14.0 • Spin &amp; Win</div>
+      <h1>Spin the <span class="gradient-text">Wheel</span></h1>
+      <p class="subtitle">Try your luck to unlock exclusive Vortex 14.0 registration offers!</p>
+
+      <div class="wheel-stage">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+        <button type="button" id="hubSpinBtn" class="center-hub" aria-label="Spin the wheel">
+          SPIN
+        </button>
+      </div>
+
+      <button type="button" id="mainSpinBtn" class="spin-btn">Spin Now</button>
+    </main>
+
+    <!-- Result Modal -->
+    <div id="resultOverlay" class="result-overlay" role="dialog" aria-modal="true">
+      <div class="result-card">
+        <div id="resultTag" class="result-tag">Result</div>
+        <h2 id="resultTitle" class="result-title"></h2>
+        <p id="resultMsg" class="result-msg"></p>
+        <button type="button" id="resultCloseBtn" class="result-close-btn">Okay</button>
+      </div>
+    </div>
+
+    <script>
+      // =========================================
+      // 1. WHEEL OPTIONS & WEIGHTED PROBABILITIES
+      // Edit `weight` values freely — they don't even have to sum to 100!
+      // =========================================
+      const SEGMENTS = [
+        {
+          label: "Jackpot\n100% Free",
+          shortTitle: "Jackpot - 100% Free!",
+          weight: 2,
+          color: "#ffb703",
+          textColor: "#0b0b10",
+          type: "win",
+          message: "Unbelievable! You hit the Jackpot — 100% Free entry. Show this screen at the desk to claim!"
+        },
+        {
+          label: "Flat 50%\nOff",
+          shortTitle: "Flat 50% Off",
+          weight: 5,
+          color: "#bd00ff",
+          textColor: "#ffffff",
+          type: "win",
+          message: "Awesome! You unlocked Flat 50% Off on your registration."
+        },
+        {
+          label: "Flat 25%\nOff",
+          shortTitle: "Flat 25% Off",
+          weight: 13,
+          color: "#00b4d8",
+          textColor: "#061018",
+          type: "win",
+          message: "Nice spin! You unlocked Flat 25% Off on your registration."
+        },
+        {
+          label: "₹50 Off",
+          shortTitle: "₹50 Off",
+          weight: 25,
+          color: "#10b981",
+          textColor: "#061510",
+          type: "win",
+          message: "Sweet! You won ₹50 Off on your registration."
+        },
+        {
+          label: "Spin\nAgain",
+          shortTitle: "Spin Again!",
+          weight: 20,
+          color: "#3b82f6",
+          textColor: "#ffffff",
+          type: "retry",
+          message: "Lucky break! You get another free spin right now."
+        },
+        {
+          label: "Better Luck\nNext Time",
+          shortTitle: "Better Luck Next Time",
+          weight: 35,
+          color: "#272736",
+          textColor: "#e2e8f0",
+          type: "lose",
+          message: "Hard luck this time! Thanks for playing with Vortex 14.0."
+        }
+      ];
+
+      // Set to `true` when going live if you want 1 spin per device/browser
+      const ONE_SPIN_ONLY = false;
+      const STORAGE_KEY = "vortex_wheel_result";
+
+      // =========================================
+      // 2. CANVAS SETUP & WHEEL DRAWING
+      // =========================================
+      const canvas = document.getElementById("wheelCanvas");
+      const ctx = canvas.getContext("2d");
+      const hubSpinBtn = document.getElementById("hubSpinBtn");
+      const mainSpinBtn = document.getElementById("mainSpinBtn");
+
+      const resultOverlay = document.getElementById("resultOverlay");
+      const resultTag = document.getElementById("resultTag");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultMsg = document.getElementById("resultMsg");
+      const resultCloseBtn = document.getElementById("resultCloseBtn");
+
+      const numSlices = SEGMENTS.length;
+      const sliceDeg = 360 / numSlices;
+      const sliceRad = (Math.PI * 2) / numSlices;
+
+      let currentRotationDeg = 0;
+      let isSpinning = false;
+      let audioCtx = null;
+
+      function setupHiDPI() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const size = 500;
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawWheel(rotationDeg) {
+        const size = 500;
+        const cx = size / 2;
+        const cy = size / 2;
+        const outerRadius = 242;
+        const innerRadius = 228;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Outer metallic ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+        ctx.fillStyle = "#161622";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#00f3ff";
+        ctx.stroke();
+        ctx.restore();
+
+        // Rotating wheel slices
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((rotationDeg * Math.PI) / 180);
+
+        SEGMENTS.forEach((seg, i) => {
+          const start = i * sliceRad;
+          const end = start + sliceRad;
+
+          // Slice wedge
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, innerRadius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = seg.color;
+          ctx.fill();
+
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#0a0a12";
+          ctx.stroke();
+
+          // Slice label
+          ctx.save();
+          ctx.rotate(start + sliceRad / 2);
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = seg.textColor;
+          ctx.font = "700 17px Orbitron, Inter, sans-serif";
+
+          const lines = seg.label.split("\n");
+          const lineHeight = 22;
+          const startY = -((lines.length - 1) * lineHeight) / 2;
+
+          lines.forEach((line, idx) => {
+            ctx.fillText(line, innerRadius - 24, startY + idx * lineHeight);
+          });
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // Decorative rim pegs
+        const pegCount = 24;
+        for (let i = 0; i < pegCount; i++) {
+          const angle = (i * Math.PI * 2) / pegCount;
+          const px = cx + Math.cos(angle) * (outerRadius - 7);
+          const py = cy + Math.sin(angle) * (outerRadius - 7);
+
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 === 0 ? "#ffd93d" : "#00f3ff";
+          ctx.fill();
+        }
+      }
+
+      // =========================================
+      // 3. WEIGHTED RANDOM SELECTION
+      // =========================================
+      function pickWeightedIndex() {
+        const totalWeight = SEGMENTS.reduce((sum, seg) => sum + Math.max(0, Number(seg.weight) || 0), 0);
+        let rand = Math.random() * totalWeight;
+
+        for (let i = 0; i < SEGMENTS.length; i++) {
+          rand -= Math.max(0, Number(SEGMENTS[i].weight) || 0);
+          if (rand <= 0) return i;
+        }
+        return SEGMENTS.length - 1;
+      }
+
+      // =========================================
+      // 4. OPTIONAL TICK SOUND (WEB AUDIO API)
+      // =========================================
+      function playTick() {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.045);
+        } catch (e) {}
+      }
+
+      // =========================================
+      // 5. CONFETTI BURST ON WIN
+      // =========================================
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const cCtx = confettiCanvas.getContext("2d");
+      let confettiPieces = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const colors = ["#00f3ff", "#bd00ff", "#ffd93d", "#00ff88", "#ff5a4d"];
+
+        confettiPieces = Array.from({ length: 90 }, () => ({
+          x: window.innerWidth / 2,
+          y: window.innerHeight * 0.42,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.85) * 14,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12,
+          life: 1
+        }));
+
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        const animateConfetti = () => {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          let alive = false;
+
+          confettiPieces.forEach((p) => {
+            if (p.life <= 0) return;
+            alive = true;
+            p.vy += 0.28;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            p.life -= 0.011;
+
+            cCtx.save();
+            cCtx.globalAlpha = Math.max(0, p.life);
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate((p.rot * Math.PI) / 180);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            cCtx.restore();
+          });
+
+          if (alive) {
+            confettiRaf = requestAnimationFrame(animateConfetti);
+          } else {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiRaf = null;
+          }
+        };
+        confettiRaf = requestAnimationFrame(animateConfetti);
+      }
+
+      // =========================================
+      // 6. SPIN ANIMATION & RESULT HANDLING
+      // =========================================
+      function setButtonsDisabled(disabled, label) {
+        hubSpinBtn.disabled = disabled;
+        mainSpinBtn.disabled = disabled;
+        if (label) mainSpinBtn.textContent = label;
+      }
+
+      function showResult(segment) {
+        if (segment.type === "win") {
+          resultTag.textContent = "Congratulations!";
+          resultTitle.style.color = "#ffd93d";
+          resultCloseBtn.textContent = "Claim Reward";
+          launchConfetti();
+        } else if (segment.type === "retry") {
+          resultTag.textContent = "Bonus Turn";
+          resultTitle.style.color = "#00f3ff";
+          resultCloseBtn.textContent = "Spin Again";
+        } else {
+          resultTag.textContent = "Result";
+          resultTitle.style.color = "#ff5a4d";
+          resultCloseBtn.textContent = "Close";
+        }
+
+        resultTitle.textContent = segment.shortTitle;
+        resultMsg.textContent = segment.message;
+        resultOverlay.classList.add("active");
+      }
+
+      function spinWheel() {
+        if (isSpinning) return;
+
+        if (ONE_SPIN_ONLY) {
+          const prev = localStorage.getItem(STORAGE_KEY);
+          if (prev) {
+            setButtonsDisabled(true, `Already Won: ${prev}`);
+            return;
+          }
+        }
+
+        isSpinning = true;
+        setButtonsDisabled(true, "Spinning...");
+
+        const chosenIndex = pickWeightedIndex();
+        const chosenSegment = SEGMENTS[chosenIndex];
+
+        // Calculate exact rotation so pointer at 270° (12 o'clock) lands inside chosen slice
+        const sliceCenter = (chosenIndex + 0.5) * sliceDeg;
+        const jitter = (Math.random() - 0.5) * (sliceDeg * 0.65);
+        const targetMod = ((270 - (sliceCenter + jitter)) % 360 + 360) % 360;
+        const currentMod = ((currentRotationDeg % 360) + 360) % 360;
+        const deltaToTarget = (targetMod - currentMod + 360) % 360;
+
+        const extraSpins = 6; // Full 360° spins for suspense
+        const startRot = currentRotationDeg;
+        const totalDelta = extraSpins * 360 + deltaToTarget;
+        const duration = 4800; // ms
+        const startTime = performance.now();
+
+        let lastSliceTick = Math.floor(startRot / sliceDeg);
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          // Quartic ease-out for realistic deceleration
+          const eased = 1 - Math.pow(1 - progress, 4);
+
+          currentRotationDeg = startRot + totalDelta * eased;
+          drawWheel(currentRotationDeg);
+
+          const currentTick = Math.floor(currentRotationDeg / sliceDeg);
+          if (currentTick !== lastSliceTick) {
+            playTick();
+            lastSliceTick = currentTick;
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            isSpinning = false;
+
+            if (ONE_SPIN_ONLY && chosenSegment.type !== "retry") {
+              try {
+                localStorage.setItem(STORAGE_KEY, chosenSegment.shortTitle);
+              } catch (e) {}
+              setButtonsDisabled(true, `Result: ${chosenSegment.shortTitle}`);
+            } else {
+              setButtonsDisabled(false, chosenSegment.type === "retry" ? "Spin Again!" : "Spin Now");
+            }
+
+            showResult(chosenSegment);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      hubSpinBtn.addEventListener("click", spinWheel);
+      mainSpinBtn.addEventListener("click", spinWheel);
+      resultCloseBtn.addEventListener("click", () => {
+        resultOverlay.classList.remove("active");
+      });
+
+      // Init
+      setupHiDPI();
+      drawWheel(currentRotationDeg);
+
+      if (ONE_SPIN_ONLY) {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) setButtonsDisabled(true, `Already Won: ${saved}`);
+      }
+    </script>
+  </body>
+</html>
